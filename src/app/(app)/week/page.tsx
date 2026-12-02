@@ -68,11 +68,17 @@ function describePlan(plan: string | undefined): { kind: "ok" | "warn"; text: st
 export default async function WeekPage({
   searchParams,
 }: {
-  searchParams: Promise<{ week?: string; error?: string; plan?: string; discarded?: string }>;
+  searchParams: Promise<{ week?: string; error?: string; plan?: string; discarded?: string; posted?: string }>;
 }) {
   const owner = await requireOwner();
-  const { week, error, plan, discarded } = await searchParams;
-  const discardedId = discarded && /^[0-9a-f-]{36}$/.test(discarded) ? discarded : null;
+  const { week, error, plan, discarded, posted } = await searchParams;
+  const uuid = (v: string | undefined) => (v && /^[0-9a-f-]{36}$/.test(v) ? v : null);
+  // A post just marked as posted or discarded has left the board; offer a one-time Undo.
+  const justMoved = uuid(posted)
+    ? { id: uuid(posted) as string, text: "Marked as posted and moved off your board. You can add its numbers in Analytics." }
+    : uuid(discarded)
+      ? { id: uuid(discarded) as string, text: "Post discarded and removed from your board." }
+      : null;
   const today = lagosToday();
   const start = weekStart(week && isValidDate(week) ? week : today);
   const days = weekDates(start);
@@ -82,12 +88,12 @@ export default async function WeekPage({
   const supabase = await createClient();
   const columns =
     "id, platform, title, pillar, format, length, visual_choice, status, scheduled_for, carried_over_count, source_idea_id";
-  const [{ data: inWeek }, { data: undated }, { data: lastAuto }] = await Promise.all([
+  const [{ data: inWeek }, { data: undated }, { data: lastAuto }, { count: postedCount }] = await Promise.all([
     supabase
       .from("posts")
       .select(columns)
       .eq("profile_id", owner.id)
-      .neq("status", "discarded")
+      .eq("status", "planned")
       .gte("scheduled_for", start)
       .lte("scheduled_for", days[6])
       .order("created_at"),
@@ -106,6 +112,13 @@ export default async function WeekPage({
       .order("started_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase
+      .from("posts")
+      .select("id", { count: "exact", head: true })
+      .eq("profile_id", owner.id)
+      .eq("status", "posted")
+      .gte("scheduled_for", start)
+      .lte("scheduled_for", days[6]),
   ]);
   const posts = (inWeek ?? []) as Row[];
   // Where each post came from, for the Source link on trending and holiday posts.
@@ -170,8 +183,14 @@ export default async function WeekPage({
         <div>
           <h1 className={h1}>{isThisWeek ? "This week" : "Week"}</h1>
           <p className="mt-1 text-muted">
-            {formatDate(start)} to {formatDate(days[6])} · {counts.join(" · ")}
+            {formatDate(start)} to {formatDate(days[6])} · Still to post: {counts.join(" · ")}
           </p>
+          {postedCount ? (
+            <p className="mt-1 text-sm text-muted">
+              {postedCount} posted this week ·{" "}
+              <Link href="/analytics#posts" className="underline">see them in Analytics</Link>
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href={`/week?week=${addDays(start, -7)}`} className={btnSecondary}>Previous</Link>
@@ -200,13 +219,13 @@ export default async function WeekPage({
 
       {planMessage ? <Notice kind={planMessage.kind}>{planMessage.text}</Notice> : null}
 
-      {discardedId ? (
+      {justMoved ? (
         <form action={setOutcome} role="status"
           className="flex flex-wrap items-center gap-3 rounded-lg bg-ok-soft px-4 py-2 text-sm text-ok">
-          <input type="hidden" name="id" value={discardedId} />
+          <input type="hidden" name="id" value={justMoved.id} />
           <input type="hidden" name="outcome" value="undo" />
           <input type="hidden" name="back" value={back} />
-          <span>Post discarded and removed from your board.</span>
+          <span>{justMoved.text}</span>
           <button type="submit" className="min-h-11 font-semibold underline">Undo</button>
         </form>
       ) : null}
@@ -214,7 +233,9 @@ export default async function WeekPage({
 
       {posts.length === 0 ? (
         <p className={`${card} text-muted`}>
-          Nothing planned for this week yet. Add an idea in the Idea Inbox and press Create draft.
+          {postedCount
+            ? "Everything planned for this week is posted. Well done."
+            : "Nothing planned for this week yet. Press Generate this week's plan, or add an idea in the Idea Inbox."}
         </p>
       ) : null}
 

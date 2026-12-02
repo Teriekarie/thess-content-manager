@@ -93,6 +93,10 @@ export async function setOutcome(form: FormData) {
     const board = back.startsWith("/week") ? back : "/week";
     redirect(`${board}${board.includes("?") ? "&" : "?"}discarded=${post.id}`);
   }
+  // A posted post also leaves the board (it lives on in Analytics). Same one-time Undo.
+  if (outcome.data === "posted" && back.startsWith("/week")) {
+    redirect(`${back}${back.includes("?") ? "&" : "?"}posted=${post.id}`);
+  }
   redirect(back);
 }
 
