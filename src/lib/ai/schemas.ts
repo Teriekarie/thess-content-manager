@@ -78,6 +78,7 @@ export const TrendingIdeasSchema = z.object({
       angle: z.string().describe("A question or angle the author could respond to. Do not write her opinion for her."),
       tone: z.enum(["funny", "opinion", "school_of_thought", "serious"]),
       pillar: z.string().describe("The author's content pillar this fits best, copied exactly from her list"),
+      about_ai: z.boolean().describe("True when AI is the main subject of this topic"),
       source_url: z.string().describe("Copied exactly from the provided source list"),
     }),
   ),

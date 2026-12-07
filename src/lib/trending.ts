@@ -27,13 +27,14 @@ export type TrendingRow = {
  * each for a different content pillar and with a link that really came back from the search. Nothing is saved here.
  * Throws AiError when the search or the AI fails; returns [] when nothing suitable is found.
  */
-export type TrendingSuggestion = { row: TrendingRow; pillar: string };
+export type TrendingSuggestion = { row: TrendingRow; pillar: string; aboutAi: boolean };
 
 export async function fetchTrendingIdeas(
   supabase: SupabaseClient,
   profileId: string,
   brand: BrandContext,
   avoidPillars: string[] = [],
+  recentTitles: string[] = [],
 ): Promise<TrendingSuggestion[]> {
   let research;
   try {
@@ -49,7 +50,7 @@ export async function fetchTrendingIdeas(
   try {
     result = await generateStructured({
       system: buildSystemPrompt(brand),
-      prompt: buildTrendingIdeasPrompt(research.notes, research.sources.slice(0, 20), avoidPillars),
+      prompt: buildTrendingIdeasPrompt(research.notes, research.sources.slice(0, 20), avoidPillars, recentTitles),
       schema: TrendingIdeasSchema,
       maxTokens: 4000,
     });
@@ -65,6 +66,7 @@ export async function fetchTrendingIdeas(
     .slice(0, 5)
     .map((i) => ({
       pillar: matchPillar(i.pillar, brand.pillars),
+      aboutAi: i.about_ai,
       row: {
         profile_id: profileId,
         raw_content: `${i.topic.trim()}\n\nAngle: ${i.angle.trim()}`,

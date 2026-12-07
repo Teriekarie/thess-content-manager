@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { isAuthorisedCron } from "@/lib/auth/cron";
-import { freePostingDays, orderIdeas, pickVaried } from "@/lib/planning";
+import { freePostingDays, limitAi, orderIdeas, pickVaried } from "@/lib/planning";
 
 describe("free posting days", () => {
   const week = "2026-11-16"; // a Monday
@@ -67,5 +67,26 @@ describe("variety across the week", () => {
     const narrow = [found[0], found[1]];
     expect(pickVaried(narrow, 2, [])).toHaveLength(2);
     expect(pickVaried(found, 9, [])).toHaveLength(5);
+  });
+});
+
+describe("not everything about AI", () => {
+  // Fictional sample data only.
+  const found = [
+    { id: 1, aboutAi: true, pillar: "Industry perspectives & opinions" },
+    { id: 2, aboutAi: true, pillar: "Relatable technology humour" },
+    { id: 3, aboutAi: false, pillar: "Data, analytics & business intelligence" },
+    { id: 4, aboutAi: true, pillar: "Career, growth & personal experiences" },
+    { id: 5, aboutAi: false, pillar: "Career, growth & personal experiences" },
+  ];
+  it("keeps one AI topic up front and puts the other topics before the rest", () => {
+    expect(limitAi(found, 1).map((f) => f.id)).toEqual([1, 3, 5, 2, 4]);
+  });
+  it("gives a week with one AI post when other topics exist", () => {
+    const week = pickVaried(limitAi(found, 1), 3, []);
+    expect(week.filter((w) => w.aboutAi)).toHaveLength(1);
+  });
+  it("still uses AI topics when nothing else was found", () => {
+    expect(pickVaried(limitAi(found.filter((f) => f.aboutAi), 1), 3, [])).toHaveLength(3);
   });
 });

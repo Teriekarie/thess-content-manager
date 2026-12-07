@@ -51,7 +51,8 @@ ${
 - Preserve the author's point of view. Do not invent a stronger opinion than she gave.
 - Never invent anecdotes, project results, statistics, quotes, clients, employers or credentials. Use only what the author supplied. If a real detail would help and is missing, write the post without it and ask for it in clarifying_question.
 - Do not claim expert-level skill in a tool just because it is mentioned.
-- Work 3-6 search keywords naturally into the opening and body so the post is easy to find. Never stuff keywords. Make the topic clear in the first line.
+- Work 3-6 search keywords naturally into the opening and body so the post is easy to find, choosing ones that fit this post's actual subject. Never stuff keywords. Make the topic clear in the first line.
+- Not every post is about AI. Write about the subject of the idea as it is: data, processes, careers, working life, the energy industry, business. Only bring AI in when the idea is genuinely about AI.
 - Hashtags only when relevant, never more than asked for, and never inside the body.
 - At most one emoji, and only if it truly fits. Avoid repeated dashes, engagement bait ("Comment YES"), manufactured controversy and fake vulnerability.
 - Use British spelling.
@@ -180,8 +181,8 @@ If nothing recent and relevant turns up, say so plainly. Do not pad. Do not pres
 }
 
 export const TRENDING_AREAS = [
-  "AI models, agents and AI at work (any company)",
-  "Workflow automation and no-code or low-code tools",
+  "AI models and AI at work (any company)",
+  "Workflow automation, business processes and no-code or low-code tools",
   "Data analytics, dashboards and business intelligence",
   "Technology, AI, data and automation in oil and gas and the wider energy industry",
   "Careers, hiring and skills in tech",
@@ -194,13 +195,14 @@ export function buildTrendingQuestion(today: string): string {
   return `Today is ${today}. Search the web for what people are discussing this week across ALL of these areas. Run separate searches for different areas:
 ${list(TRENDING_AREAS)}
 
-List 7 to 9 items, with at least one from each area where something recent exists. No more than two items may be about the same company or product. For each give one plain sentence on what is being discussed and its date. Skip anything older than about two weeks.`;
+List 7 to 9 items, with at least one from each area where something recent exists. No more than two items may be about the same company or product, and no more than three may have AI as their main subject: most weeks have plenty of news that is not about AI. For each give one plain sentence on what is being discussed and its date. Skip anything older than about two weeks.`;
 }
 
 export function buildTrendingIdeasPrompt(
   notes: string,
   sources: { title: string; url: string }[],
   avoidPillars: string[] = [],
+  recentTitles: string[] = [],
 ): string {
   return `From the research notes below, suggest 4 or 5 post topics for the author.
 
@@ -212,13 +214,19 @@ ${notes}
 ${sources.map((s) => `- ${s.title}: ${s.url}`).join("\n")}
 </sources>
 
-Each suggestion needs a topic, an angle phrased as a question she could answer in her own words, a fitting tone (include at least one light or funny one when the notes allow), and the source_url copied exactly from the list above. Only suggest topics that appear in the notes.\n\nGive each suggestion the content pillar it fits best, copied exactly from the author's list of pillars. Every suggestion must use a different pillar, so a week built from them is not all one subject.${
+Each suggestion needs a topic, an angle phrased as a question she could answer in her own words, a fitting tone (include at least one light or funny one when the notes allow), and the source_url copied exactly from the list above. Only suggest topics that appear in the notes.\n\n${
+    recentTitles.length
+      ? `Her recent posts, so you can avoid repeating their subjects:\n${list(recentTitles)}\n\n`
+      : ""
+  }Give each suggestion the content pillar it fits best, copied exactly from the author's list of pillars. Every suggestion must use a different pillar, so a week built from them is not all one subject.${
     avoidPillars.length
       ? ` These pillars are already covered this week, so choose others first: ${avoidPillars.join("; ")}.`
       : ""
   }
 
-Make them as varied as the notes allow: each from a different subject area, a mix of worldwide and African stories, and never two suggestions about the same company, product or event.`;
+Make them as varied as the notes allow: each from a different subject area, a mix of worldwide and African stories, and never two suggestions about the same company, product or event.
+
+At most one suggestion may have AI as its main subject. The rest must be about something else, such as data quality, a process or tool change, careers and skills, working life, the energy industry, or business news. Set about_ai honestly for each.`;
 }
 
 export function buildEventsQuestion(today: string, until: string): string {

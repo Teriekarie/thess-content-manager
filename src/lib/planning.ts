@@ -56,6 +56,16 @@ export function pickVaried<T extends { pillar: string }>(
   return picked;
 }
 
+/**
+ * Moves AI-centred items after the rest, keeping at most `max` of them up front,
+ * so a week is not all about AI when other topics are available.
+ */
+export function limitAi<T extends { aboutAi: boolean }>(items: readonly T[], max = 1): T[] {
+  const ai = items.filter((i) => i.aboutAi);
+  const other = items.filter((i) => !i.aboutAi);
+  return [...ai.slice(0, max), ...other, ...ai.slice(max)];
+}
+
 export type PlanResult = {
   week: string;
   status: "done" | "partial" | "full" | "nothing";
@@ -125,8 +135,18 @@ export async function planWeek(
     } else {
       try {
         // Choose suggestions from different pillars, so the week is not all one subject.
-        const found = await fetchTrendingIdeas(supabase, profileId, brand, usedPillars);
-        const rows = pickVaried(found, missing, usedPillars);
+        const { data: recent } = await supabase
+          .from("posts")
+          .select("title")
+          .eq("profile_id", profileId)
+          .eq("platform", "linkedin")
+          .neq("status", "discarded")
+          .order("created_at", { ascending: false })
+          .limit(12);
+        const recentTitles = (recent ?? []).map((r) => r.title as string);
+        const found = await fetchTrendingIdeas(supabase, profileId, brand, usedPillars, recentTitles);
+        // At most one AI-centred topic, then one per pillar.
+        const rows = pickVaried(limitAi(found, 1), missing, usedPillars);
         for (const suggestion of rows) {
           const { data: added } = await supabase
             .from("ideas")

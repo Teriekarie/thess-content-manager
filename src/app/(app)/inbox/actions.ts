@@ -9,6 +9,7 @@ import { LEARNING_NOTE_FIELDS, TONES, type Tone } from "@/lib/content/defaults";
 import { buildLearningNote } from "@/lib/content/text";
 import { getBrandContext } from "@/lib/data";
 import { draftFromIdea, overBudget, researchIdea } from "@/lib/drafting";
+import { limitAi } from "@/lib/planning";
 import { fetchTrendingIdeas } from "@/lib/trending";
 import { lagosToday, nextPostingDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
@@ -106,7 +107,17 @@ export async function findTrendingIdeas() {
   const brand = await getBrandContext(supabase, owner.id);
   let rows;
   try {
-    rows = (await fetchTrendingIdeas(supabase, owner.id, brand)).map((s) => s.row);
+    const { data: recent } = await supabase
+      .from("posts")
+      .select("title")
+      .eq("profile_id", owner.id)
+      .eq("platform", "linkedin")
+      .order("created_at", { ascending: false })
+      .limit(12);
+    rows = limitAi(
+      await fetchTrendingIdeas(supabase, owner.id, brand, [], (recent ?? []).map((r) => r.title as string)),
+      1,
+    ).map((s) => s.row);
   } catch (error) {
     redirect(`/inbox?error=ai-${error instanceof AiError ? error.code : "failed"}`);
   }
