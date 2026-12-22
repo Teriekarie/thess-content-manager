@@ -120,6 +120,8 @@ ${
 Choose short or long form to suit the idea, and set "length" accordingly. Recommend the best format and explain why in one sentence. Give exactly two alternative opening lines that take a different angle from the main one. Pick the pillar from the author's list.
 
 Then, in "instagram_facebook", adapt that same post into ONE caption that will be posted on both Instagram and Facebook. Keep the central message. Make it shorter, more visual and more conversational. Do not copy the LinkedIn text sentence for sentence. Recommend a format and, if an image or carousel would help, give the cover text.
+
+Finally, in "x", write the same idea for X. ${X_GUIDE}
 ${input.recentTitles.length ? `\nRecent posts, to avoid repeating an angle:\n${list(input.recentTitles)}` : ""}${
     input.pillarHint?.prefer
       ? `\nWrite this one for the pillar "${input.pillarHint.prefer}", so the week covers different pillars.`
@@ -128,7 +130,26 @@ ${input.recentTitles.length ? `\nRecent posts, to avoid repeating an angle:\n${l
     input.pillarHint?.avoid.length
       ? `\nOther posts this week already cover these pillars:\n${list(input.pillarHint.avoid)}\nIf the idea honestly fits a different pillar, take that angle so the week has variety. Never force a pillar the idea does not fit.`
       : ""
-  }${input.revision ? `\n${revisionBlock(input.revision, "Apply the same changes to the Instagram and Facebook caption.")}` : ""}`;
+  }${input.revision ? `\n${revisionBlock(input.revision, "Apply the same changes to the Instagram and Facebook caption and the X post.")}` : ""}`;
+}
+
+const X_GUIDE =
+  "One punchy post that makes sense on its own, in plain words, with the post and its hashtags together under 280 characters. Lead with the sharpest line, not a greeting. At most two hashtags, and none is fine. Only if the idea genuinely needs more room, add up to four follow-up posts in thread, each under 280 characters; otherwise leave thread empty. Do not copy the LinkedIn text sentence for sentence.";
+
+export function buildXPrompt(linkedInBody: string): string {
+  return `Adapt the LinkedIn post below for X.
+
+<linkedin_post>
+${linkedInBody}
+</linkedin_post>
+
+${X_GUIDE}`;
+}
+
+export function buildXRevisionPrompt(currentPost: string, instructions: string): string {
+  return `This is a post for X. ${X_GUIDE}
+
+${revisionBlock({ currentPost, answer: instructions })}`;
 }
 
 export function buildSocialPrompt(linkedInBody: string): string {

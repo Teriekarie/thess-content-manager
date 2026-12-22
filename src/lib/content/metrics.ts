@@ -4,6 +4,7 @@ export const METRIC_PLATFORMS = {
   linkedin: "LinkedIn",
   instagram: "Instagram",
   facebook: "Facebook",
+  x: "X",
   tiktok: "TikTok",
 } as const;
 export type MetricPlatform = keyof typeof METRIC_PLATFORMS;

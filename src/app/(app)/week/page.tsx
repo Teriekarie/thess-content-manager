@@ -40,7 +40,7 @@ const VISUAL: Record<string, string> = {
   own_photo: "Your own photo",
   none: "No visual",
 };
-const ORDER: Platform[] = ["linkedin", "instagram_facebook", "tiktok"];
+const ORDER: Platform[] = ["linkedin", "instagram_facebook", "x", "tiktok"];
 
 function describePlan(plan: string | undefined): { kind: "ok" | "warn"; text: string } | null {
   if (!plan) return null;

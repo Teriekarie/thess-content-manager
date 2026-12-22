@@ -9,6 +9,7 @@ import { AI_ERROR_MESSAGES, type AiErrorCode } from "@/lib/ai/provider";
 import { requireOwner } from "@/lib/auth/session";
 import { PLATFORMS, type Platform } from "@/lib/content/defaults";
 import { asStringArray } from "@/lib/content/text";
+import { X_LIMIT, withHashtags, xLength } from "@/lib/content/drafts";
 import { formatLong, lagosToday } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { CarouselStudio, GraphicStudio, type Slide } from "@/components/visual-studio";
@@ -202,6 +203,12 @@ export default async function PostPage({
             <div className="whitespace-pre-line rounded-lg bg-ground px-4.5 py-4 text-base leading-relaxed">
               {post.body}
             </div>
+            {platform === "x" ? (
+              <p className={`text-sm ${xLength(withHashtags(post.body, hashtags)) > X_LIMIT ? "font-semibold text-[#8a2b1d]" : "text-muted"}`}>
+                {xLength(withHashtags(post.body, hashtags))} of {X_LIMIT} characters with hashtags
+                {xLength(withHashtags(post.body, hashtags)) > X_LIMIT ? ". Too long for X: shorten it with Ask for changes or Edit the wording." : "."}
+              </p>
+            ) : null}
             <p className="text-sm text-muted">Line breaks are kept when you copy.</p>
             <details className="rounded-xl bg-ground p-3">
               <summary className="cursor-pointer font-semibold">Edit the wording</summary>
@@ -216,6 +223,24 @@ export default async function PostPage({
               </form>
             </details>
           </section>
+
+          {platform === "x" && list(extra.thread).length ? (
+            <section aria-label="Thread" className={`${card} flex flex-col gap-3`}>
+              <h2 className={h2}>The rest of the thread</h2>
+              <p className="text-sm text-muted">Post the main post first, then reply to it with each of these in order.</p>
+              {list(extra.thread).map((part, i) => (
+                <div key={`${i}-${part.slice(0, 20)}`} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-ground px-4 py-3">
+                  <div className="min-w-0 flex-[1_1_280px]">
+                    <p className="whitespace-pre-line">{part}</p>
+                    <p className={`mt-1 text-[13px] ${xLength(part) > X_LIMIT ? "font-semibold text-[#8a2b1d]" : "text-muted"}`}>
+                      {i + 2} of {list(extra.thread).length + 1} · {xLength(part)} characters
+                    </p>
+                  </div>
+                  <CopyButton text={part} label="Copy" className={btnSecondary} />
+                </div>
+              ))}
+            </section>
+          ) : null}
 
           {platform === "tiktok" ? (
             <section aria-label="Video plan" className={`${card} flex flex-col gap-4`}>
@@ -283,7 +308,7 @@ export default async function PostPage({
               <label htmlFor="answer" className="text-sm text-muted">
                 Tell the AI what to add, remove or change, in your own words. For example: &ldquo;less about
                 work, it&apos;s the weekend&rdquo;, &ldquo;add the theme of the day&rdquo; or &ldquo;make it longer&rdquo;.
-                {platform === "linkedin" ? " The Instagram + Facebook version is updated to match." : ""}
+                {platform === "linkedin" ? " The Instagram + Facebook and X versions are updated to match." : ""}
               </label>
               <textarea id="answer" name="answer" rows={3} required className={field} />
               <div className="flex flex-wrap items-center gap-3">

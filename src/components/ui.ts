@@ -22,7 +22,8 @@ export const h2 = "text-[17px] font-semibold";
 const PLATFORM_COLOURS: Record<Platform, string> = {
   linkedin: "bg-[#0a66c2]",
   instagram_facebook: "bg-[#b4266e]",
-  tiktok: "bg-[#111111]",
+  x: "bg-[#000000]",
+  tiktok: "bg-[#0e7490]",
 };
 
 /** A coloured label for a platform, so each one is easy to spot on a busy board. */

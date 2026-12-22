@@ -11,6 +11,8 @@ import {
   buildSystemPrompt,
   buildTikTokPrompt,
   buildTikTokRevisionPrompt,
+  buildXPrompt,
+  buildXRevisionPrompt,
 } from "@/lib/ai/prompts";
 import { AiError, generateStructured, type AiUsage } from "@/lib/ai/provider";
 import {
@@ -18,9 +20,10 @@ import {
   CombinedDraftSchema,
   SocialDraftSchema,
   TikTokDraftSchema,
+  XDraftSchema,
 } from "@/lib/ai/schemas";
 import { requireOwner } from "@/lib/auth/session";
-import { carouselSlides, linkedInRow, socialRow, tikTokRow } from "@/lib/content/drafts";
+import { carouselSlides, linkedInRow, socialRow, tikTokRow, xRow } from "@/lib/content/drafts";
 import { getBrandContext, logUsage } from "@/lib/data";
 import { isValidDate, lagosToday, sameDayNextWeek } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
@@ -130,11 +133,11 @@ export async function setVisualChoice(form: FormData) {
   redirect(`/posts/${id.data}`);
 }
 
-/** Writes the Instagram + Facebook caption or the TikTok script from a LinkedIn post. */
+/** Writes the Instagram + Facebook caption, the X post or the TikTok script from a LinkedIn post. */
 export async function addAdaptation(form: FormData) {
   const owner = await requireOwner();
   const id = z.uuid().safeParse(text(form, "id"));
-  const platform = z.enum(["instagram_facebook", "tiktok"]).safeParse(text(form, "platform"));
+  const platform = z.enum(["instagram_facebook", "tiktok", "x"]).safeParse(text(form, "platform"));
   if (!id.success || !platform.success) redirect("/week");
 
   const supabase = await createClient();
@@ -154,7 +157,7 @@ export async function addAdaptation(form: FormData) {
   if (existing) redirect(`/posts/${existing.id}`);
 
   const brand = await getBrandContext(supabase, owner.id);
-  const task = platform.data === "tiktok" ? "tiktok_script" : "social_caption";
+  const task = platform.data === "tiktok" ? "tiktok_script" : platform.data === "x" ? "x_post" : "social_caption";
   let row;
   let usage: AiUsage;
   try {
@@ -165,6 +168,14 @@ export async function addAdaptation(form: FormData) {
         schema: TikTokDraftSchema,
       });
       row = tikTokRow(result.data, brand);
+      usage = result.usage;
+    } else if (platform.data === "x") {
+      const result = await generateStructured({
+        system: buildSystemPrompt(brand),
+        prompt: buildXPrompt(parent.body),
+        schema: XDraftSchema,
+      });
+      row = xRow(result.data, brand);
       usage = result.usage;
     } else {
       const result = await generateStructured({
@@ -261,7 +272,7 @@ export async function reviseDraft(form: FormData) {
   };
   const note = "Before rewrite from your instructions";
 
-  if (post.platform === "instagram_facebook" || post.platform === "tiktok") {
+  if (post.platform === "instagram_facebook" || post.platform === "tiktok" || post.platform === "x") {
     let row;
     try {
       if (post.platform === "tiktok") {
@@ -277,6 +288,15 @@ export async function reviseDraft(form: FormData) {
         });
         await logUsage(supabase, owner.id, "revise_draft", result.usage, "ok");
         row = tikTokRow(result.data, brand);
+      } else if (post.platform === "x") {
+        const thread = Array.isArray(extra.thread) ? (extra.thread as string[]) : [];
+        const result = await generateStructured({
+          system: buildSystemPrompt(brand),
+          prompt: buildXRevisionPrompt([post.body, ...thread].join("\n\n---\n\n"), instructions),
+          schema: XDraftSchema,
+        });
+        await logUsage(supabase, owner.id, "revise_draft", result.usage, "ok");
+        row = xRow(result.data, brand);
       } else {
         const result = await generateStructured({
           system: buildSystemPrompt(brand),
@@ -332,14 +352,15 @@ export async function reviseDraft(form: FormData) {
   }
   await logUsage(supabase, owner.id, "revise_draft", result.usage, "ok");
 
-  const { data: child } = await supabase
+  const { data: children } = await supabase
     .from("posts")
-    .select("id, body, structured_content")
+    .select("id, platform, body, structured_content")
     .eq("parent_post_id", post.id)
-    .eq("platform", "instagram_facebook")
-    .maybeSingle();
+    .in("platform", ["instagram_facebook", "x"]);
+  const child = (children ?? []).find((c) => c.platform === "instagram_facebook") ?? null;
+  const xChild = (children ?? []).find((c) => c.platform === "x") ?? null;
 
-  for (const old of [post, child]) {
+  for (const old of [post, child, xChild]) {
     if (old && !(await keepVersion(supabase, owner.id, old, note))) {
       redirect(`/posts/${post.id}?error=save`);
     }
@@ -358,20 +379,21 @@ export async function reviseDraft(form: FormData) {
     })
     .eq("id", post.id);
 
-  const social = socialRow(result.data.instagram_facebook, brand);
-  if (child) {
-    await supabase.from("posts").update(social).eq("id", child.id);
-  } else {
-    await supabase.from("posts").insert({
-      ...social,
-      profile_id: owner.id,
-      parent_post_id: post.id,
-      source_idea_id: post.source_idea_id,
-      pillar: linkedIn.pillar,
-      objective: linkedIn.objective,
-      tone: linkedIn.tone,
-      scheduled_for: post.scheduled_for,
-    });
+  const twinBase = {
+    profile_id: owner.id,
+    parent_post_id: post.id,
+    source_idea_id: post.source_idea_id,
+    pillar: linkedIn.pillar,
+    objective: linkedIn.objective,
+    tone: linkedIn.tone,
+    scheduled_for: post.scheduled_for,
+  };
+  for (const [existing, row] of [
+    [child, socialRow(result.data.instagram_facebook, brand)],
+    [xChild, xRow(result.data.x, brand)],
+  ] as const) {
+    if (existing) await supabase.from("posts").update(row).eq("id", existing.id);
+    else await supabase.from("posts").insert({ ...row, ...twinBase });
   }
   refresh(post.id);
   redirect(`/posts/${post.id}?saved=rewritten`);

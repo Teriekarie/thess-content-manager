@@ -1,4 +1,4 @@
-import type { CarouselDraft, LinkedInDraft, SocialDraft, TikTokDraft } from "@/lib/ai/schemas";
+import type { CarouselDraft, LinkedInDraft, SocialDraft, TikTokDraft, XDraft } from "@/lib/ai/schemas";
 import { findBannedPhrases, normaliseHashtags } from "./text";
 
 const clean = (items: string[], max: number) =>
@@ -60,6 +60,41 @@ export function socialRow(draft: SocialDraft, ctx: Context) {
     keywords: clean(draft.keywords, 6),
     hashtags: normaliseHashtags(draft.hashtags, 8),
     structured_content: { cover_text: draft.cover_text?.trim() || null, ...quality(body, ctx) },
+    safety_status: draft.safety_status,
+    safety_reasons: clean(draft.safety_reasons, 10),
+    review_notes: draft.review_notes.trim(),
+    needs_user_confirmation: draft.needs_user_confirmation,
+  };
+}
+
+/** X's limit for one post. */
+export const X_LIMIT = 280;
+
+/** Characters as X counts them, roughly: emoji count once. Links are counted at full length. */
+export function xLength(text: string): number {
+  return [...text].length;
+}
+
+/** The post with its hashtags, as it would be pasted into X. */
+export function withHashtags(body: string, hashtags: readonly string[]): string {
+  return hashtags.length ? `${body}\n\n${hashtags.join(" ")}` : body;
+}
+
+export function xRow(draft: XDraft, ctx: Context) {
+  const body = draft.body.trim();
+  const hashtags = normaliseHashtags(draft.hashtags, 2);
+  const thread = clean(draft.thread, 4);
+  const overLimit =
+    xLength(withHashtags(body, hashtags)) > X_LIMIT || thread.some((t) => xLength(t) > X_LIMIT);
+  return {
+    platform: "x" as const,
+    title: draft.title.trim().slice(0, 200) || "Untitled draft",
+    body,
+    format: thread.length ? `Thread of ${thread.length + 1}` : "Single post",
+    format_reason: "",
+    keywords: clean(draft.keywords, 4),
+    hashtags,
+    structured_content: { thread, over_limit: overLimit, ...quality([body, ...thread].join("\n"), ctx) },
     safety_status: draft.safety_status,
     safety_reasons: clean(draft.safety_reasons, 10),
     review_notes: draft.review_notes.trim(),

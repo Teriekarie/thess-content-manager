@@ -11,7 +11,7 @@ import { AiError, generateStructured, type AiErrorCode } from "@/lib/ai/provider
 import { searchWeb, type WebSource } from "@/lib/ai/research";
 import { CombinedDraftSchema } from "@/lib/ai/schemas";
 import type { Tone } from "@/lib/content/defaults";
-import { linkedInRow, socialRow } from "@/lib/content/drafts";
+import { linkedInRow, socialRow, xRow } from "@/lib/content/drafts";
 import { getBrandSettings, logUsage, monthSpend } from "@/lib/data";
 import { lagosToday } from "@/lib/dates";
 
@@ -123,9 +123,8 @@ export async function draftFromIdea(
     .single();
   if (error || !post) return { ok: false, error: "save" };
 
-  // If saving the caption fails, the LinkedIn draft is kept and the caption can be added later.
-  await supabase.from("posts").insert({
-    ...socialRow(result.data.instagram_facebook, brand),
+  // If saving a twin fails, the LinkedIn draft is kept and the twin can be added from its page.
+  const twin = {
     profile_id: profileId,
     parent_post_id: post.id,
     source_idea_id: idea.id,
@@ -134,7 +133,11 @@ export async function draftFromIdea(
     tone: linkedIn.tone,
     scheduled_for: options.scheduledFor,
     generation_metadata: { model: result.usage.model, shared_request_with: post.id },
-  });
+  };
+  await supabase.from("posts").insert([
+    { ...socialRow(result.data.instagram_facebook, brand), ...twin },
+    { ...xRow(result.data.x, brand), ...twin },
+  ]);
 
   await supabase.from("ideas").update({ status: "drafted" }).eq("id", idea.id);
   return { ok: true, postId: post.id };

@@ -28,7 +28,7 @@ describe("dashboard totals", () => {
     expect(totals.byPlatform.find((p) => p.platform === "linkedin")).toMatchObject({
       generated: 2, posted: 1, waiting: 1,
     });
-    expect(totals.byPlatform).toHaveLength(3);
+    expect(totals.byPlatform).toHaveLength(4);
   });
   it("is all zeros when there are no posts", () => {
     expect(summarise([], [])).toMatchObject({ generated: 0, posted: 0, liked: 0 });

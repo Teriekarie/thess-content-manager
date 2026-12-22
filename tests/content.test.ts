@@ -167,7 +167,7 @@ describe("change requests", () => {
     expect(prompt).toContain("<author_instructions>\nless about work, it's the weekend\n</author_instructions>");
     expect(prompt).toMatch(/even where the general rules say otherwise/);
     expect(prompt).toMatch(/do not hand back near-identical wording/);
-    expect(prompt).toContain("Apply the same changes to the Instagram and Facebook caption.");
+    expect(prompt).toContain("Apply the same changes to the Instagram and Facebook caption and the X post.");
   });
   it("works without a question, and still keeps the no-invention rule", () => {
     const block = revisionBlock({ currentPost: "Post", answer: "add the theme of the day" });

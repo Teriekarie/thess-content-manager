@@ -72,6 +72,7 @@ export type Tone = keyof typeof TONES;
 export const PLATFORMS = {
   linkedin: "LinkedIn",
   instagram_facebook: "Instagram + Facebook",
+  x: "X",
   tiktok: "TikTok",
 } as const;
 export type Platform = keyof typeof PLATFORMS;

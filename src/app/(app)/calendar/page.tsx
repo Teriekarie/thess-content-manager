@@ -26,6 +26,7 @@ type Row = {
 const SHORT: Record<Platform, string> = {
   linkedin: "LinkedIn",
   instagram_facebook: "IG + FB",
+  x: "X",
   tiktok: "TikTok",
 };
 

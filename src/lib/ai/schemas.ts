@@ -43,10 +43,23 @@ export const SocialDraftSchema = z.object({
 });
 export type SocialDraft = z.infer<typeof SocialDraftSchema>;
 
-/** One request that returns the LinkedIn post and its Instagram + Facebook caption together. */
+export const XDraftSchema = z.object({
+  title: z.string(),
+  body: z.string().describe("The X post. With its hashtags it must fit in 280 characters. No hashtags in the text."),
+  thread: z
+    .array(z.string())
+    .describe("Follow-up posts for a thread, each under 280 characters. Empty unless the idea truly needs more room; at most 4."),
+  keywords: z.array(z.string()),
+  hashtags: z.array(z.string()).describe("0-2 relevant hashtags"),
+  ...safety,
+});
+export type XDraft = z.infer<typeof XDraftSchema>;
+
+/** One request that returns the LinkedIn post, its Instagram + Facebook caption and its X post together. */
 export const CombinedDraftSchema = z.object({
   linkedin: LinkedInDraftSchema,
   instagram_facebook: SocialDraftSchema,
+  x: XDraftSchema,
 });
 export type CombinedDraft = z.infer<typeof CombinedDraftSchema>;
 
