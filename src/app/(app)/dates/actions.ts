@@ -115,9 +115,12 @@ export async function draftForDate(form: FormData) {
   if (event.post_id) redirect(`/posts/${event.post_id}`);
 
   const today = lagosToday();
-  const raw = `${event.name}, on ${formatLong(event.event_date)}${
-    event.geography ? ` (${event.geography})` : ""
-  }.\n\nSuggested angle: ${event.suggested_angle}`;
+  // Only technology occasions keep their work angle; holidays are written as global greetings.
+  const techDay = event.category === "tech_event" || event.category === "tech_observance";
+  const name = String(event.name).replace(/\s*\((?:[^)]*\b(?:Nigeria|Nigerian)\b[^)]*)\)/gi, "").trim();
+  const raw = `${name}, on ${formatLong(event.event_date)}.${
+    techDay && event.suggested_angle ? `\n\nSuggested angle: ${event.suggested_angle}` : ""
+  }`;
   const { data: idea, error } = await supabase
     .from("ideas")
     .insert({

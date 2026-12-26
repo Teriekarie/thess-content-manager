@@ -178,3 +178,25 @@ describe("change requests", () => {
     expect(buildSocialRevisionPrompt("Caption", "shorter please")).toContain("shorter please");
   });
 });
+
+describe("standalone, global posts", () => {
+  const brand = {
+    positioning: "AI, Automation & Data Solutions", bio: "", audience: [], pillars: [], keywords: ["AI automation"],
+    bannedPhrases: [], voiceGuide: null,
+  };
+  it("never tells the writer she is in Nigeria, and asks for global greetings", () => {
+    const system = buildSystemPrompt(brand);
+    expect(system).not.toContain("Based in Nigeria");
+    expect(system).toMatch(/Greetings are global, never "from Nigeria"/);
+  });
+  it("keeps posts on their own subject instead of adding AI or automation", () => {
+    const system = buildSystemPrompt(brand);
+    expect(system).toMatch(/Every post stands on its own/);
+    expect(system).toMatch(/Personal, seasonal and general posts need no search keywords/);
+  });
+  it("writes holiday posts about the occasion, without a work twist", () => {
+    const prompt = buildLinkedInPrompt({ idea: "Boxing Day", inputType: "event", tone: "auto", recentTitles: [] });
+    expect(prompt).toMatch(/Do not bring in work, AI, automation/);
+    expect(prompt).toMatch(/do not mention any country/);
+  });
+});

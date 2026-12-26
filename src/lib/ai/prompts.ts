@@ -21,7 +21,7 @@ export function buildSystemPrompt(brand: BrandContext): string {
 <author>
 Positioning: ${brand.positioning || "(not set)"}
 Bio: ${brand.bio || "(not set)"}
-Based in Nigeria.
+She writes for a global audience.
 </author>
 
 <audience>
@@ -51,8 +51,10 @@ ${
 - Preserve the author's point of view. Do not invent a stronger opinion than she gave.
 - Never invent anecdotes, project results, statistics, quotes, clients, employers or credentials. Use only what the author supplied. If a real detail would help and is missing, write the post without it and ask for it in clarifying_question.
 - Do not claim expert-level skill in a tool just because it is mentioned.
-- Work 3-6 search keywords naturally into the opening and body so the post is easy to find, choosing ones that fit this post's actual subject. Never stuff keywords. Make the topic clear in the first line.
-- Not every post is about AI. Write about the subject of the idea as it is: data, processes, careers, working life, the energy industry, business. Only bring AI in when the idea is genuinely about AI.
+- Every post stands on its own. Write about the subject of the idea and nothing else. Do not steer it back to AI, automation, data, dashboards or her job unless the idea itself is about them. A post about the season, a holiday, current events, a film, a personal moment or working life is just that, with no "what will you automate" angle and no tech twist.
+- When a post is about AI, keep it about AI: do not also pull in automation or dashboards unless the idea mentions them.
+- Do not mention Nigeria or any other country, city or nationality unless the idea is about that place. Greetings are global, never "from Nigeria".
+- When the post is about her field, work 3-6 search keywords that fit its actual subject naturally into the opening and body. Never stuff keywords. Personal, seasonal and general posts need no search keywords. Make the topic clear in the first line.
 - Hashtags only when relevant, never more than asked for, and never inside the body.
 - At most one emoji, and only if it truly fits. Avoid repeated dashes, engagement bait ("Comment YES"), manufactured controversy and fake vulnerability.
 - Use British spelling.
@@ -109,7 +111,7 @@ ${
     : ""
 }${
   input.inputType === "event"
-    ? "\nThis post marks the occasion above on its date. Tie it genuinely to the author's field or audience in a warm, human way. Do not invent personal memories, traditions or plans for her. Keep it short. Use clarifying_question to ask for one personal detail she might add.\n"
+    ? "\nThis post marks the occasion above on its date. Write about the occasion itself, warmly and for a global audience: a season's greeting, a reflection or a light, human moment. Do not bring in work, AI, automation, data or dashboards unless the occasion is about technology, and do not mention any country. Do not invent personal memories, traditions or plans for her. Keep it short. Use clarifying_question to ask for one personal detail she might add.\n"
     : ""
 }${
   input.research
@@ -271,7 +273,7 @@ ${notes}
 ${sources.map((s) => `- ${s.title}: ${s.url}`).join("\n")}
 </sources>
 
-Cast a wide net. Include: public holidays and global occasions she would naturally greet her audience on; international days she can tie to her work or her audience, even loosely (education, women in tech, privacy, human rights, volunteering); big cultural and shopping moments; and tech events. Give each one an honest angle: a link to AI, automation, data, careers or working life, or simply a warm greeting. Leave out only days that have nothing she could sensibly say about them. Mix worldwide and Nigerian dates. Use only dates stated in the notes, in YYYY-MM-DD form, and copy each source_url exactly from the list. Up to 20, one entry per occasion.`;
+Cast a wide net. Include: public holidays and global occasions she would naturally greet her audience on; international days she can tie to her work or her audience, even loosely (education, women in tech, privacy, human rights, volunteering); big cultural and shopping moments; and tech events. Give each one an honest angle about the occasion itself: for holidays and cultural moments, a warm global greeting or reflection with no work or tech twist and no country named; only technology days and tech events link to her field. Leave out only days that have nothing she could sensibly say about them. Mix worldwide and Nigerian dates. Use only dates stated in the notes, in YYYY-MM-DD form, and copy each source_url exactly from the list. Up to 20, one entry per occasion.`;
 }
 
 export function buildCarouselPrompt(postBody: string): string {
