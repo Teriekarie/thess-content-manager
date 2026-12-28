@@ -82,13 +82,14 @@ export function toneInstruction(tone: Tone): string {
   }
 }
 
-export type IdeaType = "thought" | "learning_note" | "trending" | "event";
+export type IdeaType = "thought" | "learning_note" | "trending" | "event" | "starter";
 
 const IDEA_KIND: Record<IdeaType, string> = {
   thought: "the author's rough thought",
   learning_note: "the author's learning note",
   trending: "the suggested topic",
   event: "the occasion",
+  starter: "the post idea suggested for her",
 };
 
 export function buildLinkedInPrompt(input: {
@@ -108,6 +109,10 @@ ${input.idea}
 ${
   input.inputType === "trending"
     ? "\nThis topic was suggested from current news, so it is not the author's own words. Do not claim she has personal experience of it or put an opinion in her mouth. Write it as a clear, useful take that she can adjust, and use clarifying_question to ask for her own view.\n"
+    : ""
+}${
+  input.inputType === "starter"
+    ? "\nThis is a personal, human post, not news and not a tech update. Write it as her own reflection, observation or light moment about the subject, in first person, kept general enough to be true for her. Never invent specific events, people, places, numbers or achievements in her life. Do not bring in AI, automation, data or dashboards unless the idea is about them. Make it feel like a real person talking, and invite a genuine conversation. Use clarifying_question to ask for one personal detail that would make it truly hers.\n"
     : ""
 }${
   input.inputType === "event"
@@ -377,4 +382,34 @@ export function buildTikTokRevisionPrompt(currentScript: string, instructions: s
   return `This is a short TikTok video script the author records herself. Return the full updated script with its beats, on-screen text, shots, caption and duration.
 
 ${revisionBlock({ currentPost: currentScript, answer: instructions })}`;
+}
+
+/** What part of the year it is, so suggested posts can take a cue from the season. */
+export function seasonNote(today: string): string {
+  const [, m, d] = today.split("-").map(Number);
+  if ((m === 12 && d >= 20) || (m === 1 && d <= 10)) {
+    return "It is the year-end and New Year period: reflection on the year, rest, gratitude, fresh starts, resolutions, plans and hopes for the new year.";
+  }
+  if (m === 1) return "It is January: new routines, goals, getting back into the swing of work.";
+  if (m === 12) return "It is December: the year winding down, festive season, wrapping things up.";
+  if (m >= 3 && m <= 5) return "It is spring in much of the world: mid-year momentum and new projects.";
+  if (m >= 6 && m <= 8) return "It is mid-year: halfway reviews, holidays, summer pace.";
+  return "It is late in the year: busy final quarter, planning ahead.";
+}
+
+export function buildStarterIdeasPrompt(today: string, count: number, recentTitles: string[]): string {
+  return `Today is ${today}. ${seasonNote(today)}
+
+Suggest ${count} post ideas for the author that feel human and real, not news and not a tech broadcast. Mix these kinds, each idea a different kind:
+- A seasonal post that takes its cue from the time of year above.
+- A personal reflection or lesson: a habit, a mistake, a change of mind, a small win, how she works, what she is learning.
+- An opinion about working life, careers or growing in her field.
+- A light, relatable or funny observation about everyday work or life.
+- A conversation starter that invites her audience to share their own experience.
+
+Rules:
+- At most one idea may touch AI, and none needs to. Do not add automation, data or dashboard angles to ideas that are not about them.
+- Never invent events, people or achievements in her life. Phrase each idea so she can fill in her own story, and give the angle as a question she can answer.
+- Give each idea the content pillar it fits best, copied exactly from her list, using a different pillar for each where possible.
+${recentTitles.length ? `\nHer recent posts, so you avoid repeating their subjects:\n${list(recentTitles)}\n` : ""}`;
 }

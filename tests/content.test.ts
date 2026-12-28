@@ -200,3 +200,23 @@ describe("standalone, global posts", () => {
     expect(prompt).toMatch(/do not mention any country/);
   });
 });
+
+import { buildStarterIdeasPrompt, seasonNote } from "@/lib/ai/prompts";
+
+describe("personal, seasonal posts", () => {
+  it("knows the year-end and New Year season", () => {
+    expect(seasonNote("2026-12-28")).toMatch(/New Year/);
+    expect(seasonNote("2027-01-05")).toMatch(/New Year/);
+  });
+  it("asks for human posts, not news, and never invents her life", () => {
+    const prompt = buildStarterIdeasPrompt("2026-12-28", 3, ["Looker tile filters"]);
+    expect(prompt).toMatch(/not news/);
+    expect(prompt).toMatch(/Never invent events, people or achievements/);
+    expect(prompt).toContain("Looker tile filters");
+  });
+  it("writes a starter idea as her reflection with a question for a real detail", () => {
+    const prompt = buildLinkedInPrompt({ idea: "Fresh starts", inputType: "starter", tone: "auto", recentTitles: [] });
+    expect(prompt).toMatch(/personal, human post, not news/);
+    expect(prompt).toMatch(/Never invent specific events/);
+  });
+});

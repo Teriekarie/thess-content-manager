@@ -115,6 +115,13 @@ export default async function DatesPage({
                 <Link href={`/posts/${event.post_id}`} className="flex min-h-11 items-center font-semibold underline">
                   Review the drafts
                 </Link>
+                <form action={draftForDate}>
+                  <input type="hidden" name="id" value={event.id} />
+                  <input type="hidden" name="again" value="1" />
+                  <SubmitButton className={btnSecondary} pendingLabel="Writing… up to a minute">
+                    Write it again
+                  </SubmitButton>
+                </form>
               </div>
             ) : (
               <div className="flex flex-wrap gap-2">

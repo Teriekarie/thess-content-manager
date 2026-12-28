@@ -57,7 +57,7 @@ function describePlan(plan: string | undefined): { kind: "ok" | "warn"; text: st
   const failed = Number(match[2]);
   const trending = Number(match[3] ?? 0);
   const drafts = `${made} draft${made === 1 ? "" : "s"} added to this week`;
-  const source = trending > 0 ? `, ${trending} of them from what is trending` : "";
+  const source = trending > 0 ? `, ${trending} of them a news topic` : "";
   if (failed === 0) return { kind: "ok", text: `${drafts}${source}.` };
   return {
     kind: "warn",
@@ -203,9 +203,10 @@ export default async function WeekPage({
       <section aria-label="Plan this week" className={`${card} flex flex-wrap items-center justify-between gap-4`}>
         <div className="flex flex-[1_1_320px] flex-col gap-1 text-sm text-muted">
           <p>
-            Gives Tuesday, Wednesday and Thursday a post each. Your saved ideas are used first, then
-            what is trending fills any empty day. Days that already have a post are left alone. If
-            this week&apos;s days have passed, next week is planned instead.
+            Gives Tuesday, Wednesday and Thursday a post each. Your saved ideas are used first. Empty
+            days get personal and seasonal posts written for you, with at most one news topic a week.
+            Days that already have a post are left alone. If this week&apos;s days have passed, next
+            week is planned instead.
           </p>
           <p>{autoLine}</p>
         </div>

@@ -136,3 +136,16 @@ export const LearningSchema = z.object({
   ),
 });
 export type LearningResult = z.infer<typeof LearningSchema>;
+
+export const StarterIdeasSchema = z.object({
+  ideas: z.array(
+    z.object({
+      topic: z.string().describe("The subject of the post, in one plain sentence"),
+      angle: z.string().describe("A question she can answer in her own words"),
+      tone: z.enum(["funny", "opinion", "school_of_thought", "serious"]),
+      pillar: z.string().describe("The author's content pillar this fits best, copied exactly from her list"),
+      about_ai: z.boolean().describe("True when AI is the main subject"),
+    }),
+  ),
+});
+export type StarterIdeas = z.infer<typeof StarterIdeasSchema>;

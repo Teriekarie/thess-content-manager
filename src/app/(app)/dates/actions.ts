@@ -112,7 +112,14 @@ export async function draftForDate(form: FormData) {
     .eq("id", id.data)
     .maybeSingle();
   if (!event) redirect("/dates");
-  if (event.post_id) redirect(`/posts/${event.post_id}`);
+  if (event.post_id) {
+    if (form.get("again") !== "1") redirect(`/posts/${event.post_id}`);
+    // Writing it again: the old drafts are discarded, not deleted, so their wording is kept.
+    await supabase
+      .from("posts")
+      .update({ status: "discarded" })
+      .or(`id.eq.${event.post_id},parent_post_id.eq.${event.post_id}`);
+  }
 
   const today = lagosToday();
   // Only technology occasions keep their work angle; holidays are written as global greetings.

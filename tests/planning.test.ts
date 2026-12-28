@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { isAuthorisedCron } from "@/lib/auth/cron";
-import { freePostingDays, limitAi, orderIdeas, pickVaried } from "@/lib/planning";
+import { freePostingDays, limitAi, newsSlots, orderIdeas, pickVaried } from "@/lib/planning";
 
 describe("free posting days", () => {
   const week = "2026-11-16"; // a Monday
@@ -30,6 +30,14 @@ describe("idea order for the plan", () => {
   ];
   it("uses your own ideas first, oldest first, then trending ones, and never holidays", () => {
     expect(orderIdeas(ideas).map((i) => i.id)).toEqual(["own1", "own2", "t1"]);
+  });
+  it("puts personal suggestions before news and uses one news topic at most", () => {
+    const more = [
+      ...ideas,
+      { id: "t2", input_type: "trending", created_at: "2026-11-13" },
+      { id: "s1", input_type: "starter", created_at: "2026-11-14" },
+    ];
+    expect(orderIdeas(more, 1).map((i) => i.id)).toEqual(["own1", "own2", "s1", "t1"]);
   });
 });
 
@@ -88,5 +96,14 @@ describe("not everything about AI", () => {
   });
   it("still uses AI topics when nothing else was found", () => {
     expect(pickVaried(limitAi(found.filter((f) => f.aboutAi), 1), 3, [])).toHaveLength(3);
+  });
+});
+
+describe("news in a week", () => {
+  it("allows one news post when two or more days need filling, and none if one is already used", () => {
+    expect(newsSlots(3, 0)).toBe(1);
+    expect(newsSlots(2, 0)).toBe(1);
+    expect(newsSlots(1, 0)).toBe(0);
+    expect(newsSlots(3, 1)).toBe(0);
   });
 });

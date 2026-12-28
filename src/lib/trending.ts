@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  buildStarterIdeasPrompt,
   buildSystemPrompt,
   buildTrendingIdeasPrompt,
   buildTrendingQuestion,
@@ -8,7 +9,7 @@ import {
 } from "@/lib/ai/prompts";
 import { AiError, generateStructured } from "@/lib/ai/provider";
 import { searchWeb } from "@/lib/ai/research";
-import { TrendingIdeasSchema } from "@/lib/ai/schemas";
+import { StarterIdeasSchema, TrendingIdeasSchema } from "@/lib/ai/schemas";
 import { matchPillar } from "@/lib/content/drafts";
 import { logUsage } from "@/lib/data";
 import { lagosToday } from "@/lib/dates";
@@ -16,7 +17,7 @@ import { lagosToday } from "@/lib/dates";
 export type TrendingRow = {
   profile_id: string;
   raw_content: string;
-  input_type: "trending";
+  input_type: "trending" | "starter";
   tone: string;
   source_url: string;
   source_title: string;
@@ -74,6 +75,46 @@ export async function fetchTrendingIdeas(
         tone: i.tone,
         source_url: i.source_url,
         source_title: known.get(i.source_url)?.title ?? "",
+      },
+    }));
+}
+
+/**
+ * Personal, seasonal post ideas that need no web search, so a week is not all news.
+ * Nothing is saved here. Throws AiError when the AI fails.
+ */
+export async function fetchStarterIdeas(
+  supabase: SupabaseClient,
+  profileId: string,
+  brand: BrandContext,
+  count: number,
+  recentTitles: string[],
+): Promise<TrendingSuggestion[]> {
+  let result;
+  try {
+    result = await generateStructured({
+      system: buildSystemPrompt(brand),
+      prompt: buildStarterIdeasPrompt(lagosToday(), count + 2, recentTitles),
+      schema: StarterIdeasSchema,
+      maxTokens: 3000,
+    });
+  } catch (error) {
+    await logUsage(supabase, profileId, "starter_ideas", null, error instanceof AiError ? error.code : "failed");
+    throw error;
+  }
+  await logUsage(supabase, profileId, "starter_ideas", result.usage, "ok");
+  return result.data.ideas
+    .filter((i) => i.topic.trim())
+    .map((i) => ({
+      pillar: matchPillar(i.pillar, brand.pillars),
+      aboutAi: i.about_ai,
+      row: {
+        profile_id: profileId,
+        raw_content: `${i.topic.trim()}\n\nAngle: ${i.angle.trim()}`,
+        input_type: "starter" as const,
+        tone: i.tone,
+        source_url: "",
+        source_title: "",
       },
     }));
 }

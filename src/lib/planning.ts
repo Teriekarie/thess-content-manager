@@ -4,7 +4,7 @@ import { AiError } from "@/lib/ai/provider";
 import { getBrandContext } from "@/lib/data";
 import { addDays, DEFAULT_POSTING_DAYS, weekDates, weekStart, weekday } from "@/lib/dates";
 import { draftFromIdea, overBudget, type IdeaRow } from "@/lib/drafting";
-import { fetchTrendingIdeas } from "@/lib/trending";
+import { fetchStarterIdeas, fetchTrendingIdeas, type TrendingSuggestion } from "@/lib/trending";
 
 /** The posting days of a week, from today on, that have no post yet. */
 export function freePostingDays(
@@ -19,14 +19,26 @@ export function freePostingDays(
   );
 }
 
-/** Your own ideas first (oldest first), then saved trending suggestions. Dates and holidays are left out. */
-export function orderIdeas<T extends { input_type: string; created_at: string }>(ideas: readonly T[]): T[] {
+/**
+ * Your own ideas first (oldest first), then saved personal suggestions, then saved news
+ * suggestions, of which at most `maxNews` are used. Dates and holidays are left out.
+ */
+export function orderIdeas<T extends { input_type: string; created_at: string }>(
+  ideas: readonly T[],
+  maxNews = 1,
+): T[] {
   const usable = ideas.filter((i) => i.input_type !== "event");
   const byAge = (a: T, b: T) => a.created_at.localeCompare(b.created_at);
   return [
-    ...usable.filter((i) => i.input_type !== "trending").sort(byAge),
-    ...usable.filter((i) => i.input_type === "trending").sort(byAge),
+    ...usable.filter((i) => i.input_type !== "trending" && i.input_type !== "starter").sort(byAge),
+    ...usable.filter((i) => i.input_type === "starter").sort(byAge),
+    ...usable.filter((i) => i.input_type === "trending").sort(byAge).slice(0, maxNews),
   ];
+}
+
+/** How many of the days still to fill should be a news topic: one at most, never the only post. */
+export function newsSlots(daysToFill: number, newsAlreadyUsed: number): number {
+  return daysToFill >= 2 && newsAlreadyUsed === 0 ? 1 : 0;
 }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -120,9 +132,9 @@ export async function planWeek(
     .eq("profile_id", profileId)
     .eq("status", "new")
     .limit(100);
-  const chosen = orderIdeas(saved ?? []).slice(0, free.length) as (IdeaRow & { created_at: string })[];
-  const fromOwnIdeas = chosen.filter((i) => i.input_type !== "trending").length;
-  let fromTrending = chosen.length - fromOwnIdeas;
+  const chosen = orderIdeas(saved ?? [], 1).slice(0, free.length) as (IdeaRow & { created_at: string })[];
+  const fromOwnIdeas = chosen.filter((i) => i.input_type !== "trending" && i.input_type !== "starter").length;
+  let fromTrending = chosen.filter((i) => i.input_type === "trending").length;
 
   // Not enough saved ideas: look at what is trending and use that for the empty days.
   const brand = await getBrandContext(supabase, profileId);
@@ -134,7 +146,6 @@ export async function planWeek(
       note = "Your monthly AI budget is used up, so trending topics were not searched.";
     } else {
       try {
-        // Choose suggestions from different pillars, so the week is not all one subject.
         const { data: recent } = await supabase
           .from("posts")
           .select("title")
@@ -144,10 +155,23 @@ export async function planWeek(
           .order("created_at", { ascending: false })
           .limit(12);
         const recentTitles = (recent ?? []).map((r) => r.title as string);
-        const found = await fetchTrendingIdeas(supabase, profileId, brand, usedPillars, recentTitles);
-        // At most one AI-centred topic, then one per pillar.
-        const rows = pickVaried(limitAi(found, 1), missing, usedPillars);
-        for (const suggestion of rows) {
+        // Mostly personal and seasonal posts, with at most one news topic, so the page
+        // does not read like a news feed.
+        const news = newsSlots(missing, fromTrending);
+        const picks: TrendingSuggestion[] = [];
+        if (news > 0) {
+          try {
+            const found = await fetchTrendingIdeas(supabase, profileId, brand, usedPillars, recentTitles);
+            picks.push(...pickVaried(limitAi(found, 1), news, usedPillars));
+          } catch {
+            // No news this week is fine: personal posts fill the day instead.
+          }
+        }
+        const starters = await fetchStarterIdeas(supabase, profileId, brand, missing - picks.length, recentTitles);
+        picks.push(
+          ...pickVaried(limitAi(starters, 0), missing - picks.length, [...usedPillars, ...picks.map((p) => p.pillar)]),
+        );
+        for (const suggestion of picks) {
           const { data: added } = await supabase
             .from("ideas")
             .insert(suggestion.row)
@@ -156,14 +180,14 @@ export async function planWeek(
           if (!added) continue;
           chosen.push(added as IdeaRow & { created_at: string });
           preferred.set(added.id, suggestion.pillar);
-          fromTrending += 1;
+          if (added.input_type === "trending") fromTrending += 1;
         }
-        if (rows.length < missing) note = "The trending search did not find enough suitable topics.";
+        if (picks.length < missing) note = "Not enough suitable topics were found to fill every day.";
       } catch (error) {
         note =
           error instanceof AiError && error.code === "not-configured"
             ? "The AI is not connected."
-            : "The trending search did not work this time.";
+            : "The topic suggestions did not work this time.";
       }
     }
   }

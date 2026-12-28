@@ -121,7 +121,7 @@ export default async function InboxPage({
                 <p className="line-clamp-4 whitespace-pre-line">{idea.raw_content}</p>
                 <div className="flex flex-wrap gap-2">
                   <span className={chip}>
-                    {idea.input_type === "learning_note" ? "Learning note" : idea.input_type === "trending" ? "Trending suggestion" : idea.input_type === "event" ? "Holiday or date" : "Quick thought"}
+                    {idea.input_type === "learning_note" ? "Learning note" : idea.input_type === "trending" ? "Trending suggestion" : idea.input_type === "event" ? "Holiday or date" : idea.input_type === "starter" ? "Post idea for you" : "Quick thought"}
                   </span>
                   <span className={chip}>{TONES[idea.tone as Tone] ?? TONES.auto}</span>
                   <span className={`${chip} font-semibold`}>{STATUS[idea.status] ?? idea.status}</span>
